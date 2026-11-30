@@ -34,12 +34,15 @@ typedef struct free_area area;
 const int MAGICAL_BYES = 0x55;
 const int BLOCK_MARKER = 0xDD;
 const int PAGE_SIZE = 4096;
+const int FIRST_BLOCK_OFFSET = sizeof(area);
 
 char *heap_start;
 
 my_stats *get_malloc_header()
 {
+    assert(heap_start != NULL);
     my_stats *malloc_header = (my_stats *)heap_start;
+    assert(malloc_header->magical_bytes == MAGICAL_BYES);
     return malloc_header;
 }
 
@@ -56,6 +59,11 @@ area *find_previous_used_block(area *ptr)
     }
     return NULL;
 }
+area *find_first_block()
+{
+    my_stats *header = get_malloc_header();
+    return (area *)((char *)header + sizeof(my_stats));
+}
 
 area *find_last_block()
 {
@@ -67,12 +75,6 @@ area *find_last_block()
         block = block->next;
     }
     return block;
-}
-
-int main(int argc, char **argv)
-{
-    call_test(test_bigger_than_available_malloc, "request more memory malloc");
-    return 0;
 }
 
 int *an_malloc(ssize_t size)
@@ -304,4 +306,24 @@ void test_bigger_than_available_malloc()
 
     assert(*((uint8_t *)ptr + 4999) == (2499 >> 8));
     assert(*((uint8_t *)ptr + 4998) == (2499 & 0xFF));
+}
+
+void test_basic_malloc()
+{
+    uint16_t *ptr = (uint16_t *)an_malloc(PAGE_SIZE);
+    area *first_block = (void *)ptr - sizeof(area);
+    my_stats *header = get_malloc_header();
+
+    assert(first_block->marker == BLOCK_MARKER);
+    assert(*ptr == 0);
+    assert(first_block->length == PAGE_SIZE);
+    assert(header->amount_of_pages == 2);
+    assert(header->magical_bytes == MAGICAL_BYES);
+}
+
+int main(int argc, char **argv)
+{
+    call_test(test_basic_malloc, "Basic malloc");
+    call_test(test_bigger_than_available_malloc, "request more memory malloc");
+    return 0;
 }
