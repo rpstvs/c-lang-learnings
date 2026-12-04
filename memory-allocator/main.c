@@ -321,9 +321,23 @@ void test_basic_malloc()
     assert(header->magical_bytes == MAGICAL_BYES);
 }
 
+void test_free()
+{
+    uint16_t *ptr = (uint16_t *)an_malloc(PAGE_SIZE);
+    area *first_block = (void *)ptr - sizeof(area);
+
+    bool free = an_free(ptr);
+
+    assert(first_block->marker == BLOCK_MARKER);
+
+    assert(first_block->next == NULL);
+    assert(free);
+}
+
 int main(int argc, char **argv)
 {
     call_test(test_basic_malloc, "Basic malloc");
+    call_test(test_free, "Basic free");
     call_test(test_bigger_than_available_malloc, "request more memory malloc");
     return 0;
 }
