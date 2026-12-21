@@ -208,6 +208,7 @@ bool an_free(void *ptr)
             {
                 block->next = NULL;
             }
+            block->length += sizeof(area) + not_used_next_block->length;
             memset((void *)not_used_next_block, 0, sizeof(area) + not_used_next_block->length);
             malloc_header->amount_of_blocks -= 1;
         }
@@ -323,15 +324,20 @@ void test_basic_malloc()
 
 void test_free()
 {
-    uint16_t *ptr = (uint16_t *)an_malloc(PAGE_SIZE);
+    uint16_t *ptr = (uint16_t *)an_malloc(2048);
     area *first_block = (void *)ptr - sizeof(area);
-
+    assert(first_block->next != NULL);
+    assert(first_block->length == 2048);
+    area *second_block = first_block->next;
+    assert(second_block->marker == BLOCK_MARKER);
+    assert(second_block->next == NULL);
+    assert(second_block->in_use == false);
+    assert(second_block->length == PAGE_SIZE - sizeof(my_stats) - (2 * sizeof(area)) - first_block->length);
     bool free = an_free(ptr);
-
+    assert(free == true);
     assert(first_block->marker == BLOCK_MARKER);
-
     assert(first_block->next == NULL);
-    assert(free);
+    assert(first_block->length == PAGE_SIZE - sizeof(area) - sizeof(my_stats));
 }
 
 int main(int argc, char **argv)
