@@ -29,6 +29,13 @@ typedef enum
     STATEMENT_INSERT,
     STATEMENT_SELECT,
 } StatementType;
+
+typedef enum
+{
+    EXECUTE_SUCCESS,
+    EXECUTE_TABLE_FULL,
+    EXECUTE_FAILED,
+} ExecuteResult;
 #define COLUMN_USERNAME_SIZE 32;
 #define COLUMN_EMAIL_SIZE 255;
 
@@ -69,7 +76,9 @@ void close_input_buffer(InputBuffer *input);
 void readInput(InputBuffer *input);
 MetaCommandResult do_meta_command(InputBuffer *input);
 PrepareResult prepare_statement(InputBuffer *input, Statement *statement);
-void executeStatement(InputBuffer *input, Statement *statement);
+ExecuteResult executeStatement(InputBuffer *input, Statement *statement, Table *table);
+ExecuteResult execute_select(Statement *statement, Table *table);
+ExecuteResult execute_insert(Statement *statement, Table *table);
 
 void main(int argc, char *argv)
 {
@@ -147,22 +156,40 @@ PrepareResult prepare_statement(InputBuffer *input, Statement *statement)
     return PREPARE_UNKNOWN_STATEMENT;
 }
 
-void executeStatement(InputBuffer *input, Statement *statement)
+ExecuteResult execute_select(Statement *statement, Table *table)
+{
+    Row row;
+
+    for (size_t i = 0; i < table->num_rows; i++)
+    {
+        deserialize_row(row_slot(table, i), &row);
+        printRow(row);
+    }
+    return EXECUTE_SUCCESS;
+}
+
+ExecuteResult execute_insert(Statement *statement, Table *table)
+{
+    if (table->num_rows >= TABLE_MAX_ROWS)
+    {
+        return EXECUTE_TABLE_FULL;
+    }
+
+    Row *row_to_insert = &(statement->row_to_insert);
+
+    serializerow(row_to_insert, row_slot(table, table->num_rows));
+    table->num_rows += 1;
+    return EXECUTE_SUCCESS;
+}
+
+ExecuteResult executeStatement(InputBuffer *input, Statement *statement, Table *table)
 {
     switch (statement->type)
     {
     case STATEMENT_SELECT:
-        printf("executed select statement \n");
-        break;
+        return execute_select(statement, table);
     case STATEMENT_INSERT:
-        int args_assigned = sscanf(input->buffer, "insert %d %s %s", statement->row_to_insert.id, statement->row_to_insert.username, statement->row_to_insert.email);
-
-        if (args_assigned < 3)
-        {
-            return PREPARE_SYNTAX_ERROR;
-        }
-        printf("executed insert statement \n");
-        break;
+        return execute_insert(statement, table);
     }
 }
 
