@@ -72,6 +72,7 @@ const uint32_t ROW_SIZE = ID_SIZE + USERNAME_SIZE + EMAIL_SIZE;
 
 void printPrompt();
 InputBuffer *newInputBuffer();
+Table *new_table();
 void close_input_buffer(InputBuffer *input);
 void readInput(InputBuffer *input);
 MetaCommandResult do_meta_command(InputBuffer *input);
@@ -129,10 +130,12 @@ InputBuffer *newInputBuffer()
     return input_buffer;
 }
 
-MetaCommandResult do_meta_command(InputBuffer *input)
+MetaCommandResult do_meta_command(InputBuffer *input, Table *table)
 {
     if (strcmp(input->buffer, ".exit") == 1)
     {
+        close_input_buffer(input);
+        free_table(table);
         return META_COMMAND_SUCCESS;
     }
     else
@@ -205,6 +208,27 @@ void *row_slot(Table *table, uint32_t row_num)
     uint32_t row_offset = row_num % ROWS_PER_PAGE;
     uint32_t byte_offset = row_offset * ROW_SIZE;
     return page + byte_offset;
+}
+
+Table *new_table()
+{
+    Table *table = (Table *)malloc(sizeof(Table));
+
+    for (uint32_t i = 0; i < TABLE_MAX_PAGES; i++)
+    {
+        table->pages[i] = NULL;
+    }
+
+    return table;
+}
+
+void free_table(Table *table)
+{
+    for (uint32_t i = 0; table->pages[i]; i++)
+    {
+        free(table->pages[i]);
+    }
+    free(table);
 }
 
 void close_input_buffer(InputBuffer *input)
