@@ -43,6 +43,7 @@ void cleanup_array(array_t *arr, array_free_fn_t free_fn)
     free(arr->elements);
     new_array(arr, arr->elem_size);
 }
+
 void *get_element_at_nc(array_t *arr, size_t index)
 {
     return arr->elements + index * arr->elem_size;
@@ -55,6 +56,17 @@ void *get_element_at(array_t *arr, size_t index)
         return NULL;
     }
     return get_element_at_nc(arr, index);
+}
+
+void *array_pop_back(array_t *arr)
+{
+    return get_element_at_nc(arr, arr->size--);
+}
+
+void *array_pop_front(array_t *arr)
+{
+    arr->size -= 1;
+    return arr->elements = arr->elements + arr->elem_size;
 }
 
 bool reserve(array_t *arr, size_t res_len)
@@ -139,9 +151,39 @@ void TestFirstElementOfArray()
     assert(*(int *)get_element_at(&arr, 0) == 42);
 }
 
+void TestFirstElementAndArrayCleanup()
+{
+    array_t arr;
+    new_array(&arr, sizeof(int));
+    void *ptr = get_element_at(&arr, 2);
+    assert(ptr == NULL);
+    *(int *)push_back(&arr) = 42;
+    assert(*(int *)get_element_at(&arr, 0) == 42);
+    cleanup_array(&arr, NULL);
+    assert(*(int *)get_element_at(&arr, 0) == 42);
+}
+
+void TestPopBackFromArray()
+{
+    array_t arr;
+    new_array(&arr, sizeof(int));
+    void *ptr = get_element_at(&arr, 2);
+    assert(ptr == NULL);
+    *(int *)push_back(&arr) = 42;
+    *(int *)push_back(&arr) = 43;
+    assert(*(int *)get_element_at(&arr, 0) == 42);
+    assert(*(int *)get_element_at(&arr, 0) == 43);
+    assert(arr.size == 2);
+    array_pop_back(&arr);
+    assert(*(int *)get_element_at(&arr, 0) == 42);
+    assert(arr.size == 1);
+}
+
 void main(int argc, char **argv)
 {
     CALL_TEST(createArrayTest, "Create a new array");
     CALL_TEST(TestGetElementIndexBiggerThanLength, "Check element when index is over the length");
     CALL_TEST(TestFirstElementOfArray, "test first element array");
+    CALL_TEST(TestFirstElementAndArrayCleanup, "Test array cleanup");
+    CALL_TEST(TestPopBackFromArray, "Test pop last element of array");
 }
