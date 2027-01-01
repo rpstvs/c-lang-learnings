@@ -160,7 +160,9 @@ void TestFirstElementAndArrayCleanup()
     *(int *)push_back(&arr) = 42;
     assert(*(int *)get_element_at(&arr, 0) == 42);
     cleanup_array(&arr, NULL);
-    assert(*(int *)get_element_at(&arr, 0) == 42);
+    assert(arr.size == 0);
+    assert(arr.capacity == 0);
+    assert(arr.elements == NULL);
 }
 
 void TestPopBackFromArray()
@@ -170,12 +172,28 @@ void TestPopBackFromArray()
     void *ptr = get_element_at(&arr, 2);
     assert(ptr == NULL);
     *(int *)push_back(&arr) = 42;
+    assert(arr.size == 1);
     *(int *)push_back(&arr) = 43;
     assert(*(int *)get_element_at(&arr, 0) == 42);
-    assert(*(int *)get_element_at(&arr, 0) == 43);
+    assert(*(int *)get_element_at(&arr, 1) == 43);
     assert(arr.size == 2);
     array_pop_back(&arr);
     assert(*(int *)get_element_at(&arr, 0) == 42);
+    assert(arr.size == 1);
+}
+void TestPopFrontFromArray()
+{
+    array_t arr;
+    new_array(&arr, sizeof(int));
+    void *ptr = get_element_at(&arr, 2);
+    assert(ptr == NULL);
+    *(int *)push_back(&arr) = 42;
+    *(int *)push_back(&arr) = 43;
+    assert(*(int *)get_element_at(&arr, 0) == 42);
+    assert(*(int *)get_element_at(&arr, 1) == 43);
+    assert(arr.size == 2);
+    array_pop_front(&arr);
+    assert(*(int *)get_element_at(&arr, 0) == 43);
     assert(arr.size == 1);
 }
 
@@ -186,4 +204,5 @@ void main(int argc, char **argv)
     CALL_TEST(TestFirstElementOfArray, "test first element array");
     CALL_TEST(TestFirstElementAndArrayCleanup, "Test array cleanup");
     CALL_TEST(TestPopBackFromArray, "Test pop last element of array");
+    CALL_TEST(TestPopFrontFromArray, "Test pop first element of array");
 }
